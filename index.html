@@ -51,7 +51,7 @@
           setStatus('Verified! You can close this tab and return to Year 9 Science Hub.', 'ok');
           setTimeout(() => { try { window.close(); } catch {} }, 1200);
         } else {
-          setStatus('This account is not on the approved teacher list.', 'error');
+          setStatus((data && data.message) || 'This account is not on the approved teacher list.', 'error');
         }
       } catch (err) {
         console.error(err);
