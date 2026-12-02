@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Sign In — Year 9 Science Hub</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body { font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; max-width: 380px; width: 90%; text-align: center; box-shadow: 0 10px 25px rgba(15,23,42,.06); }
+    .status { margin-top: 14px; font-size: 14px; color: #475569; }
+    .error { color: #be123c; font-weight: 600; }
+    .ok { color: #0f766e; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 style="margin:0 0 8px;font-size:20px;">Teacher Sign In</h1>
+    <p style="margin:0 0 20px;font-size:14px;color:#475569;">Sign in with your approved Burnside teacher account.</p>
+    <div id="btnWrap" style="display:flex;justify-content:center;"></div>
+    <p id="status" class="status"></p>
+  </div>
+
+  <script>
+    const CLIENT_ID = '822103521561-j98agsl6p0u5gk39niml4hv9edg8s4pb.apps.googleusercontent.com';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxZDtTyazCLwoRcdc2R6GWFO6a49RCotnMxn7hrk6v23o5Mk0aRY2acUAriD5mdHU_O/exec';
+
+    function setStatus(msg, cls = '') {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status ' + cls;
+    }
+
+    async function onCredential(resp) {
+      const idToken = resp && resp.credential ? resp.credential : '';
+      if (!idToken) {
+        setStatus('No sign-in token received.', 'error');
+        return;
+      }
+      setStatus('Verifying teacher account...');
+      try {
+        const url = `${APPS_SCRIPT_URL}?action=checkTeacher&idToken=${encodeURIComponent(idToken)}&_=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.isTeacher === true) {
+          const payload = { type: 'YR9_TEACHER_AUTH', ok: true, email: data.email || '', idToken };
+          try { localStorage.setItem('yr9_sci_hub_teacher_auth_v1', JSON.stringify(payload)); } catch {}
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage(payload, '*');
+          }
+          setStatus('Verified! You can close this tab and return to Year 9 Science Hub.', 'ok');
+          setTimeout(() => { try { window.close(); } catch {} }, 1200);
+        } else {
+          setStatus('This account is not on the approved teacher list.', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        setStatus('Could not verify account.', 'error');
+      }
+    }
+
+    window.onload = () => {
+      google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential });
+      google.accounts.id.renderButton(document.getElementById('btnWrap'), {
+        theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill'
+      });
+    };
+  </script>
+</body>
+</html>
