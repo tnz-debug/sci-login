@@ -43,10 +43,16 @@
         const res = await fetch(url, { cache: 'no-store' });
         const data = await res.json();
         if (data && data.isTeacher === true) {
-          const payload = { type: 'YR9_TEACHER_AUTH', ok: true, email: data.email || '', idToken };
+          const payload = {
+            type: 'YR9_TEACHER_AUTH',
+            ok: true,
+            email: data.email || '',
+            idToken,
+            ts: Date.now(),
+          };
           try { localStorage.setItem('yr9_sci_hub_teacher_auth_v1', JSON.stringify(payload)); } catch {}
           if (window.opener && !window.opener.closed) {
-            window.opener.postMessage(payload, '*');
+            try { window.opener.postMessage(payload, '*'); } catch {}
           }
           setStatus('Verified! You can close this tab and return to Year 9 Science Hub.', 'ok');
           setTimeout(() => { try { window.close(); } catch {} }, 1200);
